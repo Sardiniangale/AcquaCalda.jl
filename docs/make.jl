@@ -19,6 +19,9 @@ makedocs(
     ]
 )
 
-deploydocs(
-    repo = "github.com/Sardiniangale/AcquaCalda.jl.git",
-)
+# deploy only on pushes to main/tags; pull request builds just verify the docs build
+if get(ENV, "GITHUB_EVENT_NAME", "") != "pull_request"
+    deploydocs(
+        repo = "github.com/Sardiniangale/AcquaCalda.jl.git",
+    )
+end

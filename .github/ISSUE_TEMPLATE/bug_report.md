@@ -6,4 +6,25 @@ labels: bug
 assignees: ''
 ---
 
-This is for the setup of the workflow and development. This will be added/finished over time
+## Description
+
+A clear and concise description of the bug.
+
+## Reproducer
+
+Minimal code that reproduces the issue:
+
+```julia
+using AcquaCalda
+# ...
+```
+
+## Expected behavior
+
+What you expected to happen.
+
+## Environment
+
+- AcquaCalda version:
+- Julia version (`versioninfo()`):
+- OS:
