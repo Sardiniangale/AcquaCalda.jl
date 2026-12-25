@@ -1,11 +1,6 @@
-# Intro
+# Internals
 
-This is primarily the area where I will document work and all the core functioning of the src before its cleaned up in proper documentation. It helps me personally to have a central place for info. Once the project reaches a beta state, I will distribute all this data to the correct chapter inside the documentation.
-
----
-
-# Info refrence
-
+Design reference for the core domain objects, the abstract interfaces, and the execution flow of the simulation loop. The [roadmap](https://github.com/Sardiniangale/AcquaCalda.jl/blob/main/ROADMAP.md) describes the phases this design is built in; for the current implementation status see the [CHANGELOG](https://github.com/Sardiniangale/AcquaCalda.jl/blob/main/CHANGELOG.md).
 
 ## Domain Objects
 
@@ -94,9 +89,9 @@ Top-level container. Type parameters guarantee monomorphized dispatch, removing 
 - thermal_model: Th <: AbstractThermalModel
 - integrator: I <: AbstractIntegrator
 - neighbor_search: N <: AbstractNeighborSearch
-- thermal_integrator: TI <: AbstractThermalIntegrator 
+- thermal_integrator: TI <: AbstractThermalIntegrator
 - body_force: either a function or an AbstractBodyForce (new, replaces scalar gravity)
-- energy: Union{Nothing, EnergyTracker}, optional energy tracking 
+- energy: Union{Nothing, EnergyTracker}, optional energy tracking
 - dt: Float64, time step size
 - time: Float64, current simulation time
 
@@ -105,7 +100,6 @@ Constructor infers type parameters from the supplied model instances.
 ---
 
 ## Abstract Interfaces
-
 
 ### AbstractContactModel
 
@@ -151,7 +145,7 @@ Returns the heat flow rate (W) across the contact. Built-in: FourierContact (con
 
 ---
 
-### AbstractThermalIntegrator 
+### AbstractThermalIntegrator
 
 Handles the thermal time integration, potentially with sub-stepping for stability. Must implement:
 
@@ -173,7 +167,6 @@ Built-in: Gravity, storing a 3D gravitational acceleration vector.
 
 ## Computational Flow (run! loop)
 
-tex
 ```
 run!(sys, t_end)
     while sys.time < t_end:
@@ -209,57 +202,6 @@ All subroutines dispatch on the concrete types stored in sys fields, ensuring ze
 
 ---
 
-## Public API
-
-```
-Construction:
-  material = Material(density=2500, youngs_modulus=1e7, poisson_ratio=0.25,
-                      friction_coefficient=0.5, specific_heat=800, conductivity=2.0)
-  p = Particle(id=1, material=material, radius=0.01,
-               position=[0,0,0], velocity=[0,0,0], temperature=300)
-  floor = Wall(normal=[0,0,1], point=[0,0,0])
-  sys = System(particles=[p], boundaries=[floor],
-               contact_model=HertzMindlin(),
-               thermal_model=FourierContact(),
-               integrator=VelocityVerlet(),
-               neighbor_search=CellList(bounds),
-               thermal_integrator=ForwardEulerThermal(),
-               body_force=Gravity([0,0,-9.81]),
-               dt=1e-6)
-  run!(sys, 1.0; callback = every(100) do s
-      println("t = ", s.time, " T = ", s.particles[1].temperature)
-  end)
-
-Accessing state:
-  sys.particles[i].position, sys.particles[i].temperature, etc.
-  sys.contacts gives the current time step's contacts (read-only).
-
-Extension (user writes):
-  struct MyCohesiveModel <: AcquaCalda.AbstractContactModel
-      cohesion::Float64
-  end
-  function AcquaCalda.normal_force(m::MyCohesiveModel, p1, p2, overlap, overlap_dot)
-      # cohesive force law
-  end
-  sys = System(...; contact_model=MyCohesiveModel(1e6))
-```
----
-
-## Correctness Requirements
-
-- Energy conserved for elastic collision: two-particle head-on collision, KE before equals KE after.
-- Momentum conserved: two-particle off-center collision.
-- Particle-wall collision time: drop particle on wall, contact duration matches sqrt(2h/g).
-- Tangential displacement accumulation: sliding test verifies persistent history.
-- Thermal equilibration: two particles at different temperatures converge to weighted average.
-- Frictional heat equals mechanical work: sliding along wall, mechanical energy loss equals thermal energy gain.
-- Multi-material contacts: test with different materials.
-- Extension interface: custom AbstractContactModel is dispatched correctly.
-- No allocations in run! loop: @allocations = 0 for a 100-particle system over 1000 steps.
-- Thermal sub-stepping stability: large thermal conductivity does not cause instability.
-
----
-
 ## Performance Targets
 
 - 10^4 particles on 1 CPU core: real-time factor less than 1 (1 s simulated in under 1 s wall clock).
@@ -271,6 +213,7 @@ Extension (user writes):
 ---
 
 ## Planned src layout
+
 ```
 src/
   AcquaCalda.jl         [Module file & exports]
@@ -303,48 +246,3 @@ src/
   run.jl                  [run!, reset_forces!, compute_mechanical_forces!, and others as mentioned above]
   callbacks.jl             [ every, callback infrastructure]
 ```
-# Basic writing standards to follow
-
-These are primarily just for me to follow since I often forget and I lose all the benifits of using julia
-
-### Type stability
-
-Rule: Run `@code_warntype` on every function you export. If anything is type-unstable, fix it before committing.
-(I will add examples soonish)
-
-### Concrete fields
-
-Rule: Every struct field must be concrete. If it can't, make it a type parameter instead. The exception is `Vector{Particle}`. Vector is concrete and 'Particle' is as well.
-
-### No allocate in inner loops
-
-Rule: Use SA[...] and @SVector from StaticArrays for constants. Use MVector inside functions if you need mutation. You must never call SVector(...) or zeros(3) inside a loop over particles.
-
-### Dot-broadcasting & fuse
-
-Dot-broadcasting is really fast but its important to know when to use fuse as well.
-
-Rule: Chain operations with dots when they are element-wise. The compiler fuses them into a single pass. But for small vectors like 3 elements, just write the loop.
-
-### Mutable structs, only for state
-
-Rule: Particle is mutable (state evolves). Contact, Wall, System config are immutable. If you can reconstruct it cheaper than mutating it, make it immutable.
-
-### Float64 is the goat
-
-Rule: Start with Float64. Add the type parameter {T} only when you have a working Float64 codebase and a concrete need for Float32. Parametric types complicate the dispatch matrix for zero benefit (I could be wrong in specific case like gpu but for now I will stick with this).
-
-### No global mutable state 
-
-Rule: All module-level const values must be immutable (numbers, strings, tuples, SA[...]). Never use a mutable container as a global constant. The compiler assumes const values don't change, if they do, you get wrong results.
-
-### Functions
-
-Rule: The body of src/ contains zero bare code. Everything is inside a function. The module top-level only has include, using, export, and const definitions. Functions are the unit of compilation in Julia, bare statements are lost optimization.
-
-### Benchmark
-
-Rule: Never optimize something you haven't profiled. Julia's @profview and @btime are your first tools. Optimizing without a profile is the same as gambling.
-
-
-

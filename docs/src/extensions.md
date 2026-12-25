@@ -1,5 +1,19 @@
 # Extensions
 
+## Custom models
+
+Extend AcquaCalda by subtyping one of the abstract interfaces listed in [Internals](internals.md) and implementing its documented methods. The `System` container is parametric, so a custom model dispatches concretely in the inner loops:
+
+```julia
+struct MyCohesiveModel <: AcquaCalda.AbstractContactModel
+    cohesion::Float64
+end
+function AcquaCalda.normal_force(m::MyCohesiveModel, p1, p2, overlap, overlap_dot)
+    # cohesive force law
+end
+sys = System(...; contact_model=MyCohesiveModel(1e6))
+```
+
 ## RNG options
 
 StableRNGs.jl

@@ -1,0 +1,13 @@
+# Julia: manifests pin dependency versions per Julia version, never commit them
+Manifest.toml
+
+# Coverage and profiling output
+*.cov
+*.mem
+lcov.info
+profile*.txt
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+*.swp
