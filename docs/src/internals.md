@@ -6,7 +6,7 @@ Design reference for the core domain objects, the abstract interfaces, and the e
 
 ### Material
 
-Defines properties shared by particles.
+Defines properties shared by particles and walls.
 
 - density: Float64, kg/m^3
 - youngs_modulus: Float64, Pa
@@ -22,7 +22,7 @@ Defines properties shared by particles.
 Represents one spherical particle. Force and torque accumulators are mutable `StaticArrays.MVector` for in-place updates. Kinematic vectors remain immutable `SVector` for stack allocation.
 
 - id: Int, unique identifier
-- material: Material, reference to shared material
+- material: Material, material properties for this particle
 - radius: Float64, particle radius
 - mass: Float64, particle mass, derived from material.density and radius
 - moment_of_inertia: Float64, (2/5) m r^2 for a solid sphere
@@ -50,6 +50,7 @@ Wall (concrete subtype of AbstractBoundary)
 
 - normal: SVector{3,Float64}, outward unit normal (points away from the domain)
 - point: SVector{3,Float64}, any point on the plane
+- material: Material, material properties used in particle-wall contacts
 
 ---
 
@@ -110,7 +111,7 @@ Must implement normal and tangential force laws for particle-particle and partic
 - normal_force(model, p::Particle, boundary::AbstractBoundary, overlap, overlap_dot) -> Float64
 - tangential_force(model, p::Particle, boundary::AbstractBoundary, contact, history::PersistentContactHistory) -> SVector{3,Float64}
 
-Built-in implementations: LinearSpringDashpot, HertzMindlin. The Hertz-Mindlin model uses particle material properties (Young's modulus, Poisson ratio) and handles mixed materials via effective modulus.
+Built-in implementations: LinearSpringDashpot, HertzMindlin. Both models use the smaller friction coefficient from the two contact materials. The Hertz-Mindlin model uses particle and wall material properties (Young's modulus, Poisson ratio) and handles mixed materials via effective elastic and shear moduli.
 
 ---
 

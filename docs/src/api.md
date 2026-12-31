@@ -9,7 +9,7 @@ material = Material(density=2500, youngs_modulus=1e7, poisson_ratio=0.25,
                     friction_coefficient=0.5, specific_heat=800, conductivity=2.0)
 p = Particle(id=1, material=material, radius=0.01,
              position=[0,0,0], velocity=[0,0,0], temperature=300)
-floor = Wall(normal=[0,0,1], point=[0,0,0])
+floor = Wall(normal=[0,0,1], point=[0,0,0], material=material)
 sys = System(particles=[p], boundaries=[floor],
              contact_model=HertzMindlin(),
              thermal_model=FourierContact(),

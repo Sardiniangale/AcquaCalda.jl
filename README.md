@@ -6,12 +6,12 @@ Thermomechanical Discrete Element Method (DEM), in Julia
 
 ## Pre-release Notice
 
-AcquaCalda is in the early scaffolding stage.
-APIs are unstable, core features are missing. THIS IS NOWHERE NEAR READY FOR USE so do not use please. This README will be updated as the package matures toward a first stable release.
+AcquaCalda is currently in a early phase
+APIs are unstable, core features are missing. I will update the  README as the package matures toward a first stable release.
 
 ---
 
-## What will AcquaCalda become?
+## What is the general goal?
 
 A thermally coupled Discrete Element Method library for granular materials.
 
@@ -20,7 +20,7 @@ A thermally coupled Discrete Element Method library for granular materials.
 - Frictional heating and energy conservation
 - Interface for custom contact models, thermal solvers, and I/O
 
-The goal is a well-tested, validated tool which is a highly modular system that is relatively easy to modify for specific use cases.
+I am going to try and make it as modular as possible with solvers, rng ect however the main goal is for it to be well-tested, validated and accurate.
 
 See [ROADMAP.md](ROADMAP.md) for the general plan and the [documentation](https://sardiniangale.github.io/AcquaCalda.jl/) for the current state.
 

@@ -1,10 +1,8 @@
 # AcquaCalda.jl Roadmap
 
-Phases are ordered by dependency, not by schedule, and carry no dates. This file is only updated when the scope or the phase structure changes; for the current implementation status, see the [documentation](https://sardiniangale.github.io/AcquaCalda.jl/) and the [CHANGELOG](CHANGELOG.md).
+Phases are ordered by dependency. I do not want to rush so there are no set dates.
 
-## Scope
-
-In scope:
+## Gen Scope
 
 - Particles and boundaries: spherical particles with translational and rotational state; infinite plane walls today, general boundaries (`AbstractBoundary`) planned.
 - Contact mechanics: linear spring-dashpot and Hertz-Mindlin models with Coulomb friction and persistent tangential history; user-defined models through `AbstractContactModel`.
