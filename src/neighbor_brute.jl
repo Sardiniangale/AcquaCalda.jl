@@ -2,6 +2,7 @@
 
 struct BruteForce <: AbstractNeighborSearch end
 
+# Rebuild all particle-particle and particle-wall contacts.
 function update!(system, ::BruteForce)
     particles = system.particles
     walls = system.walls
@@ -39,7 +40,7 @@ function update!(system, ::BruteForce)
                 cp = pi.position - w.normal * (pi.radius - overlap / 2)
                 push!(system.contacts,
                     Contact(
-                        i, 0, overlap, w.normal, cp,
+                        i, -w_idx, overlap, w.normal, cp,
                         pi.position - cp,
                         SA[0.0, 0.0, 0.0]
                     ))

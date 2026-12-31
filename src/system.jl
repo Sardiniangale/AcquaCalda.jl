@@ -1,5 +1,19 @@
 # main simulation loop and force accumulation
 
+# Resolve the second contact body from its stored index.
+function _contact_bodies(system, contact)
+    if contact.j > 0
+        particle = system.particles[contact.j]
+        return particle, particle
+    end
+    return nothing, system.walls[-contact.j]
+end
+
+"""
+    reset_forces!(particles)
+
+Zero all particle force and torque accumulators.
+"""
 function reset_forces!(particles::Vector{Particle})
     @inbounds for p in particles
         p.force = SA[0.0, 0.0, 0.0]
@@ -7,6 +21,11 @@ function reset_forces!(particles::Vector{Particle})
     end
 end
 
+"""
+    apply_gravity!(particles, g)
+
+Add downward gravity force using each particle's mass.
+"""
 function apply_gravity!(particles::Vector{Particle}, g::Float64)
     grav = SA[0.0, 0.0, -g]
     @inbounds for p in particles
@@ -14,6 +33,11 @@ function apply_gravity!(particles::Vector{Particle}, g::Float64)
     end
 end
 
+"""
+    compute_forces!(system)
+
+Accumulate contact forces and torques on the particles.
+"""
 function compute_forces!(system)
     particles = system.particles
     model = system.contact_model
@@ -21,8 +45,7 @@ function compute_forces!(system)
 
     @inbounds for contact in system.contacts
         pi = particles[contact.i]
-        pj = contact.j > 0 ? particles[contact.j] : nothing
-        pj_data = pj
+        pj, pj_data = _contact_bodies(system, contact)
 
         # overlap rate
         v_rel = pi.velocity - (pj === nothing ? SA[0.0, 0.0, 0.0] : pj.velocity)
@@ -49,6 +72,11 @@ function compute_forces!(system)
     end
 end
 
+"""
+    compute_thermal!(system)
+
+Update particle temperatures from contact heat transfer.
+"""
 function compute_thermal!(system)
     particles = system.particles
     model = system.thermal_model
@@ -56,9 +84,9 @@ function compute_thermal!(system)
 
     @inbounds for contact in system.contacts
         pi = particles[contact.i]
-        pj = contact.j > 0 ? particles[contact.j] : nothing
+        pj, pj_data = _contact_bodies(system, contact)
 
-        q = heat_flux(model, pi, pj, pj, contact, dt)
+        q = heat_flux(model, pi, pj, pj_data, contact, dt)
         pi.temperature -= q / pi.heat_capacity
         if pj !== nothing
             pj.temperature += q / pj.heat_capacity

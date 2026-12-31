@@ -12,6 +12,7 @@ include("abstract_neighbor.jl")
 include("abstract_thermal.jl")
 
 # core types
+include("material.jl")
 include("types.jl")
 
 # contact model implementations
@@ -35,7 +36,7 @@ include("callbacks.jl")
 include("system.jl")
 
 # exports , types
-export Particle, Wall, Contact, System
+export Material, Particle, Wall, Contact, System
 
 # exports , abstract interfaces (for user extensions)
 export AbstractContactModel, AbstractIntegrator

@@ -2,6 +2,11 @@
 
 struct VelocityVerlet <: AbstractIntegrator end
 
+"""
+    step!(system, integrator, dt)
+
+Update positions and apply the first velocity half-step.
+"""
 function step!(system, ::VelocityVerlet, dt::Float64)
     particles = system.particles
     n = length(particles)
@@ -28,6 +33,11 @@ function step!(system, ::VelocityVerlet, dt::Float64)
     # this is done by calling finish_step! after force recomputation
 end
 
+"""
+    finish_step!(system, dt)
+
+Apply the second velocity and angular-velocity half-step.
+"""
 function finish_step!(system, dt::Float64)
     particles = system.particles
     @inbounds for i in eachindex(particles)

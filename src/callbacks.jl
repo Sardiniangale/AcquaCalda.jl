@@ -17,6 +17,7 @@ function every(interval::Int)
     end
 end
 
+# Advance the counter and fire when the interval elapses.
 function maybe_fire!(cb::Callback, system)
     cb.counter += 1
     if cb.counter >= cb.interval
@@ -25,6 +26,7 @@ function maybe_fire!(cb::Callback, system)
     end
 end
 
+# Fire all callbacks for the current system state.
 function fire_callbacks!(callbacks::Vector{Callback}, system)
     for cb in callbacks
         maybe_fire!(cb, system)

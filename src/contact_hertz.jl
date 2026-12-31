@@ -1,45 +1,53 @@
 # hertz-mindlin contact model , nonlinear elastic + damping
 
+"""
+    HertzMindlin(; restitution=0.9)
+
+Hertz-Mindlin contact with material-derived elastic moduli and Coulomb friction.
+"""
 struct HertzMindlin{T <: Float64} <: AbstractContactModel
-    youngs_modulus::T
-    poisson_ratio::T
     restitution::T
-    mu::T
 end
 
-function HertzMindlin(;
-        youngs_modulus = 1e9, poisson_ratio = 0.3, restitution = 0.9, mu = 0.3)
-    HertzMindlin(Float64(youngs_modulus), Float64(poisson_ratio),
-        Float64(restitution), Float64(mu))
+# Construct the model with a Float64 restitution coefficient.
+function HertzMindlin(; restitution = 0.9)
+    return HertzMindlin(Float64(restitution))
 end
 
-# effective material properties for a particle pair
-function _effective_props(model::HertzMindlin, p_i, p_j)
-    e_star = model.youngs_modulus / (2 * (1 - model.poisson_ratio^2))
-    r_star = p_i.radius * p_j.radius / (p_i.radius + p_j.radius)
-    return e_star, r_star
+# Combine two materials into effective elastic and shear moduli.
+function _effective_moduli(m_i::Material, m_j::Material)
+    e_star = 1 / ((1 - m_i.poisson_ratio^2) / m_i.youngs_modulus +
+              (1 - m_j.poisson_ratio^2) / m_j.youngs_modulus)
+
+    g_i = m_i.youngs_modulus / (2 * (1 + m_i.poisson_ratio))
+    g_j = m_j.youngs_modulus / (2 * (1 + m_j.poisson_ratio))
+    g_star = 1 / ((2 - m_i.poisson_ratio) / g_i +
+                  (2 - m_j.poisson_ratio) / g_j)
+
+    return e_star, g_star
 end
 
-function _effective_props_wall(model::HertzMindlin, p_i)
-    e_star = model.youngs_modulus / (1 - model.poisson_ratio^2)
-    r_star = p_i.radius
-    return e_star, r_star
+# Use the effective pair radius, or the particle radius for a wall.
+_effective_radius(p_i, p_j::Particle) = p_i.radius * p_j.radius / (p_i.radius + p_j.radius)
+_effective_radius(p_i, ::Wall) = p_i.radius
+
+# Collect the material moduli and effective radius for a contact.
+function _effective_props(p_i, p_j)
+    e_star, g_star = _effective_moduli(p_i.material, p_j.material)
+    return e_star, g_star, _effective_radius(p_i, p_j)
 end
 
+# Compute Hertz elasticity and restitution-based damping.
 function normal_force(model::HertzMindlin, p_i, p_j, p_j_data,
         overlap::Float64, overlap_dot::Float64)
-    e_star, r_star = if p_j_data === nothing
-        _effective_props_wall(model, p_i)
-    else
-        _effective_props(model, p_i, p_j)
-    end
+    e_star, _, r_star = _effective_props(p_i, p_j_data)
 
     # hertz elastic force
     kn = (4 / 3) * e_star * sqrt(r_star)
     f_el = kn * overlap^(3 / 2)
 
     # damping from restitution coefficient
-    m_star = if p_j_data === nothing
+    m_star = if p_j === nothing
         p_i.mass
     else
         p_i.mass * p_j.mass / (p_i.mass + p_j.mass)
@@ -54,24 +62,20 @@ function normal_force(model::HertzMindlin, p_i, p_j, p_j_data,
     return f_el + gamma * overlap_dot
 end
 
+# Update tangential slip and apply the Coulomb friction limit.
 function tangential_force(model::HertzMindlin, p_i, p_j, p_j_data,
         contact, dt::Float64)
-    e_star, r_star = if p_j_data === nothing
-        _effective_props_wall(model, p_i)
-    else
-        _effective_props(model, p_i, p_j)
-    end
-
-    g_star = e_star / (2 * (1 + model.poisson_ratio))
+    _, g_star, r_star = _effective_props(p_i, p_j_data)
     kt = 8 * g_star * sqrt(r_star * contact.overlap)
 
     delta_t = contact.tangential_displacement
-    v_rel = p_i.velocity - (p_j_data === nothing ? SA[0.0, 0.0, 0.0] : p_j.velocity)
+    v_rel = p_i.velocity - (p_j === nothing ? SA[0.0, 0.0, 0.0] : p_j.velocity)
     v_t = v_rel - dot(v_rel, contact.normal) * contact.normal
     delta_t += v_t * dt
 
     fn = normal_force(model, p_i, p_j, p_j_data, contact.overlap, 0.0)
-    ft_max = model.mu * abs(fn)
+    mu = _effective_friction(p_i.material, p_j_data.material)
+    ft_max = mu * abs(fn)
     ft_trial = kt * norm(delta_t)
 
     ft_vec = if ft_trial > ft_max && ft_max > 0
